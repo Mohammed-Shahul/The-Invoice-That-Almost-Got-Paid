@@ -1,164 +1,144 @@
-# Invoice Review Assistant (SmartDocs Associate Developer Challenge) : Maniyar Mohammed Shahul
+# The Invoice That Almost Got Paid
+**Challenge:** SmartDocs Associate Developer – Early Careers  
+**Name:** Maniyar Mohammed Shahul
 
-A small Python + Streamlit prototype that accepts PDF/image invoices, extracts likely fields using PDF text extraction and OCR, checks for missing fields and possible duplicates, and records a human-reviewed decision locally.
+## The problem, in my words
 
-## 1. What this project does
+The city council receives hundreds of supplier invoices every week in PDF and scanned image formats. Employees manually enter invoice details into the payment system, which can lead to human errors, duplicate payments, and incorrect data entry.
 
-- Upload PDF, PNG, JPG, JPEG, TIFF, or BMP invoice files.
-- Extract text from text-based PDFs.
-- Use Tesseract OCR for scanned PDFs and images.
-- Attempt to identify vendor, invoice number, invoice date, due date, subtotal, tax, total, and candidate line-item rows.
-- Flag missing required fields, non-positive totals, subtotal/tax/total mismatches, exact-file duplicates, and vendor + invoice-number duplicates.
-- Let a clerk correct extracted values and record an approval only after confirming human review.
-- Keep a local SQLite history in `invoices.db`.
+My goal was to develop an Invoice Review Assistant that uses OCR and automated validation to extract important invoice information, identify missing or incorrect details, and help employees decide which invoices are safe to approve and which require human verification.
 
-## 2. Important assumptions and limitations
+## Questions I asked (and the answers), and questions I'd still ask
 
-- This starter version uses deterministic regular expressions and OCR, not a trained AI model or an LLM. This makes it cheap and easy to run locally, but extraction quality depends heavily on invoice layout and scan quality.
-- The vendor is initially guessed from the first meaningful lines. Verify it.
-- Line items are candidate source lines containing monetary values; they are not guaranteed to be correctly segmented into quantity, unit price, and line total.
-- Date formats and currency formats vary. Check the source invoice and correct fields.
-- Subtotal + tax may not equal total when discounts, shipping, credits, or other charges exist. The app warns rather than assuming fraud.
-- Duplicate detection is based on the local database only. It cannot detect invoices in the council's existing payment system.
-- No bank-account verification, purchase-order matching, supplier onboarding, user login, role permissions, audit-grade immutable logs, or payment-system integration is included.
-- The prototype must not initiate payments. A human clerk remains responsible for the decision.
+During the design process, I identified the following questions that would help understand the council's requirements.
 
-## 3. Install prerequisites
+**Questions to ask the council:**
 
-### Python
-Install Python 3.10 or newer from https://www.python.org/downloads/. During Windows installation, tick **Add Python to PATH**.
+1. Which invoice formats are commonly received (PDF, JPG, PNG, or scanned documents)?
+2. Which currencies and date formats should the application support?
+3. Should invoices be checked against existing supplier records?
+4. What information is mandatory before approving an invoice?
+5. Should the application integrate with the existing payment system?
+6. How should duplicate invoices be identified?
+7. Who is responsible for reviewing and approving invoices?
 
-### Tesseract OCR
-Tesseract is needed for scanned PDFs and image uploads.
-- Windows: install the Tesseract OCR application from the UB Mannheim builds: https://github.com/UB-Mannheim/tesseract/wiki
-- macOS: `brew install tesseract`
-- Ubuntu/Debian: `sudo apt update && sudo apt install tesseract-ocr`
+**Answers and assumptions:**
 
-Check installation with:
+The prototype was developed using the information provided in the challenge. No additional answers from the council were available, so I proceeded with documented assumptions.
+
+## Assumptions I made
+
+- Invoices are provided in PDF and common image formats.
+- Most invoices contain vendor names, invoice numbers, dates, line items, and totals.
+- English is the primary invoice language.
+- OCR can be used to extract text from scanned invoices.
+- Missing or inconsistent information should be flagged for human review.
+- Duplicate invoices should be identified using file information and vendor name with invoice number.
+- A human clerk must verify the extracted information before recording approval.
+- The prototype stores invoice history in a local SQLite database.
+- The application does not automatically initiate payments.
+
+## What I built and how to run it
+
+I developed an **Invoice Review Assistant** using Python and Streamlit.
+
+### Technologies used
+
+- **Python:** Backend programming and invoice processing.
+- **Streamlit:** User interface for uploading and reviewing invoices.
+- **Tesseract OCR:** Extracting text from scanned invoices and images.
+- **PyMuPDF:** Extracting text from PDF documents.
+- **Pillow:** Image processing.
+- **Pandas:** Managing extracted invoice information.
+- **SQLite:** Storing invoice review history.
+
+### Key features
+
+1. **Invoice Upload:** Allows users to upload PDF, JPG, and PNG invoices.
+2. **Text Extraction:** Extracts invoice information using PDF text extraction and OCR.
+3. **Data Identification:** Identifies vendor name, invoice number, invoice date, due date, subtotal, tax, and total.
+4. **Line Item Extraction:** Identifies candidate invoice line items and their amounts.
+5. **Invoice Validation:** Flags missing fields, invalid totals, and calculation inconsistencies.
+6. **Duplicate Detection:** Checks for previously recorded files and matching vendor and invoice numbers.
+7. **Human Verification:** Allows the clerk to review and correct extracted information before recording approval.
+8. **Invoice History:** Stores reviewed invoice information in SQLite.
+
+### How to run the project
+
+**Step 1:** Clone the GitHub repository.
+
 ```bash
-tesseract --version
+git clone https://github.com/YOUR-USERNAME/invoice-review-assistant.git
 ```
-If Windows cannot find Tesseract, open `app.py`, uncomment the `pytesseract.pytesseract.tesseract_cmd` line near the top, and set it to your actual `tesseract.exe` path.
 
-## 4. Run locally
-
-Open a terminal in this project folder and run:
+**Step 2:** Open the project folder.
 
 ```bash
-python -m venv .venv
+cd invoice-review-assistant
 ```
 
-Activate it:
+**Step 3:** Create and activate a virtual environment.
 
-**Windows PowerShell**
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-**macOS/Linux**
 ```bash
-source .venv/bin/activate
+python -m venv venv
+venv\Scripts\activate
 ```
 
-Install packages:
+**Step 4:** Install the required dependencies.
+
 ```bash
-python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Start the app:
+**Step 5:** Install Tesseract OCR separately for scanned invoice processing.
+
+**Step 6:** Run the application.
+
 ```bash
 streamlit run app.py
 ```
 
-Streamlit will show a local URL, usually `http://localhost:8501`. Open it in your browser.
+The application will open in the browser at:
 
-## 5. Test it with at least five invoices
+`http://localhost:8501`
 
-Create or collect five test files, with sensitive information removed:
-1. A clean text-based PDF with all fields.
-2. A scanned/photo PDF.
-3. An image (JPG/PNG) invoice.
-4. An invoice missing an invoice number or total.
-5. A duplicate of test 1, or a second invoice with the same vendor + invoice number.
+## How I checked it works
 
-For each test, record:
-- What fields were actually present on the invoice.
-- What the app extracted.
-- What was wrong or missing.
-- Whether the app raised the expected warning.
-- What you manually corrected.
+I planned the following test cases to verify the application's functionality.
 
-Suggested verification log:
+| Test Case | Input | Expected Result |
+|---|---|---|
+| Test 1 | Normal PDF invoice | Extract invoice details |
+| Test 2 | Scanned PDF invoice | Extract text using OCR |
+| Test 3 | JPG/PNG invoice | Read invoice information |
+| Test 4 | Invoice with missing fields | Display validation warnings |
+| Test 5 | Duplicate invoice | Display duplicate warning |
 
-| Test | Input | Expected check | Actual result / notes |
-|---|---|---|---|
-| 1 | Clean PDF | Required fields extracted | Fill after running |
-| 2 | Scanned PDF | OCR text extracted | Fill after running |
-| 3 | JPG/PNG | OCR text extracted | Fill after running |
-| 4 | Missing total/number | Human-review blocker shown | Fill after running |
-| 5 | Duplicate | Duplicate warning shown | Fill after running |
+The verification process involves comparing extracted information with the original invoice, checking validation messages, and correcting inaccurate fields manually.
 
-Do not claim test results until you have run the tests and recorded what happened.
+**Note:** Actual test results should be recorded after executing each test case.
 
-## 6. Suggested repository structure
+## How I used AI tools
 
-```text
-invoice-review-assistant/
-├── app.py
-├── requirements.txt
-├── README.md
-├── .gitignore
-└── invoices.db          # created automatically when you run the app
-```
+I used AI tools as development assistance during this challenge.
 
-## 7. Push to GitHub
+- To understand the problem statement and identify the main requirements.
+- To explore suitable Python libraries for PDF processing and OCR.
+- To get guidance on application structure and implementation.
+- To understand invoice validation and duplicate detection approaches.
+- To review code, troubleshoot errors, and improve documentation.
 
-1. Create a new GitHub repository, e.g. `invoice-review-assistant`.
-2. Do not upload real supplier invoices or the local database.
-3. In the project folder:
-```bash
-git init
-git add app.py requirements.txt README.md .gitignore
-git commit -m "Build invoice review assistant MVP"
-git branch -M main
-git remote add origin https://github.com/YOUR-USERNAME/invoice-review-assistant.git
-git push -u origin main
-```
-Replace `YOUR-USERNAME` with your GitHub username.
+I reviewed the generated code and took responsibility for understanding and testing the implementation.
 
-## 8. Free deployment
+## What I'd do next with more time
 
-For a simple demo, Streamlit Community Cloud can deploy a public GitHub repository:
-1. Push the project to GitHub.
-2. Sign in at https://share.streamlit.io/ with GitHub.
-3. Choose the repository, branch `main`, and main file `app.py`.
-4. Deploy.
+If I had more time, I would improve the application with the following features:
 
-Note: OCR deployment may require installing the Tesseract system package in the hosting environment. If the host does not provide Tesseract, image/scanned-PDF OCR will fail. A local demo is the safest first milestone. Do not upload confidential invoices to a public demo.
-
-## 9. Questions to ask the council / assumptions to document
-
-Ask:
-- Which invoice formats and languages are common?
-- Which currencies and date formats are used?
-- Is there a required purchase-order number, supplier ID, or tax ID?
-- What amount thresholds require extra approval?
-- What system holds the existing supplier/payment history?
-- What is the expected retention period and who may view invoices?
-- Should the tool integrate with the payment system, or only prepare data for a clerk?
-
-Assumptions for this prototype:
-- English-language invoices and common PDF/image formats.
-- A clerk checks the original invoice before recording approval.
-- The app stores only a local prototype history.
-- Missing required fields and duplicates block the approval-record button.
-- Any unclear or inconsistent result needs human review.
-
-## 10. Next improvements
-
-- Replace heuristic extraction with a document AI service or an LLM with strict JSON output and field-level confidence.
-- Add structured line-item parsing and arithmetic validation.
-- Match supplier and purchase-order records against a trusted council database.
-- Add authentication, roles, audit logs, encryption, retention controls, and secure storage.
-- Add a review queue and export to CSV/JSON.
+1. Integrate an advanced AI-based document extraction system.
+2. Add confidence scores for each extracted invoice field.
+3. Improve line-item extraction and automatic calculation validation.
+4. Integrate supplier verification and purchase order matching.
+5. Add user authentication and role-based access control.
+6. Implement secure cloud storage and audit logs.
+7. Add invoice reports and CSV/Excel export functionality.
+8. Improve the user interface and deploy the application online.
